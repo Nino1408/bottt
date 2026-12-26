@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Makin Dekat: kartu obrolan buat LDR</title>
+<meta name="claude:search" content="Permainan kartu obrolan untuk pasangan jarak jauh. Dua orang memasukkan kode room dan topik yang sama untuk mendapat urutan pertanyaan yang sama. Tampilan krem, teal, dan oranye dengan kartu tebal.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdf4da;--card:#fffdf6;--ink:#2e2a28;--teal:#4aa7a4;--or:#fb5f22;--yl:#ffd166;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#201d1b;--card:#2d2926;--ink:#fdf4da;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#201d1b;--card:#2d2926;--ink:#fdf4da;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;text-align:center}
+main{max-width:440px;margin:auto;padding:28px 18px}
+h1{font-size:2.2rem;line-height:1.15;margin:.3em 0}
+button,input{font:600 1rem Fredoka,system-ui,sans-serif;border:2.5px solid var(--ink);border-radius:14px;padding:12px 16px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+button:active{transform:translate(3px,3px);box-shadow:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.main{background:var(--or);color:#fff;width:100%}
+input{width:100%;text-align:center;letter-spacing:.2em;text-transform:uppercase}
+.row{display:flex;gap:10px;margin:14px 0}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 22px}
+.grid button[aria-pressed=true]{background:var(--yl);color:#2e2a28;transform:rotate(-3deg)}
+.kartu{min-height:320px;display:grid;place-content:center;padding:28px;margin:18px 0;background:var(--card);border:3px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--teal);font-size:1.7rem;font-weight:600;line-height:1.3}
+.kartu.masuk{animation:m .35s ease-out}
+@keyframes m{from{transform:rotate(7deg) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.kartu.masuk{animation:none}}
+[hidden]{display:none!important}
+</style></head><body><main>
+<section id="awal">
+<h1>Jauh di mata, obrolan jalan terus</h1>
+<p>Pilih topik, lalu kalian berdua pakai kode yang sama.</p>
+<div class="grid" id="topik"></div>
+<p><button class="main" id="bikin">Bikin room</button></p>
+<p>atau masukkan kode dari dia</p>
+<div class="row"><input id="kode" maxlength="6" aria-label="Kode room" placeholder="KODE"><button id="gabung">Gabung room</button></div>
+<p id="err" role="alert"></p>
+</section>
+<section id="main" hidden>
+<p>Kode room <b id="tampil"></b>. Kirim ke dia.</p>
+<div class="kartu" id="kartu" aria-live="polite"></div>
+<p id="no"></p>
+<div class="row"><button id="prev">Sebelumnya</button><button class="main" id="next">Kartu berikutnya</button></div>
+<button id="keluar">Keluar room</button>
+</section>
+</main>
+<script>
+const T={
+"Kangen":["Momen apa yang paling pengen kamu ulang bareng aku?","Kapan terakhir kali kamu kangen banget, dan lagi ngapain?","Barang apa yang bikin kamu ingat aku?","Kalau aku muncul di depan pintumu sekarang, kamu ngapain?","Kebiasaan kecilku apa yang kamu rindukan?","Lagu apa yang bikin kamu kepikiran aku?"],
+"Masa depan":["Kalau LDR selesai, hal pertama yang mau kita lakukan apa?","Kamu pengen tinggal di kota seperti apa?","Tiga tahun lagi, hari Minggu kita kayak gimana?","Mimpi apa yang belum pernah kamu ceritain?","Soal uang, apa yang perlu kita sepakati?","Apa yang bikin kamu yakin sama kita?"],
+"Receh":["Kalau aku jadi makanan, aku jadi apa?","Tebak: hal paling random di galeri HP-ku?","Kalau kita ikut acara TV, acara apa yang kita menangkan?","Julukan paling aneh yang cocok buat aku?","Siapa yang lebih duluan panik saat ada kecoak?","Kalau bisa punya satu kekuatan super buat LDR, pilih apa?"],
+"Dari hati":["Kapan kamu merasa paling disayang sama aku?","Apa yang lagi berat buat kamu akhir-akhir ini?","Kalau kita berantem, kamu butuh aku ngapain?","Apa yang pengen kamu dengar lebih sering?","Hal apa dari dirimu yang pengen lebih aku pahami?","Kamu bangga sama aku karena apa?"]};
+const nama=Object.keys(T),$=id=>document.getElementById(id);
+let pilih=0,deck=[],i=0;
+nama.forEach((n,k)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',k==0);b.onclick=()=>{pilih=k;[...$('topik').children].forEach((c,j)=>c.setAttribute('aria-pressed',j==k))};$('topik').append(b)});
+// Huruf pertama kode = topik, sisanya = benih acak
+const H='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function mulai(kode){
+ let s=0;for(const c of kode)s=(s*31+c.charCodeAt(0))>>>0;
+ deck=[...T[nama[H.indexOf(kode[0])]]];
+ for(let a=deck.length-1;a>0;a--){s=(Math.imul(s,1664525)+1013904223)>>>0;const b=Math.floor(s/4294967296*(a+1));[deck[a],deck[b]]=[deck[b],deck[a]]}
+ i=0;$('tampil').textContent=kode;$('awal').hidden=true;$('main').hidden=false;gambar();
+}
+function gambar(){const k=$('kartu');k.textContent=deck[i];k.classList.remove('masuk');void k.offsetWidth;k.classList.add('masuk');$('no').textContent=`Kartu ${i+1} dari ${deck.length}`}
+$('bikin').onclick=()=>{let k=H[pilih];while(k.length<6)k+=H[Math.random()*H.length|0];mulai(k)};
+$('gabung').onclick=()=>{const k=$('kode').value.trim().toUpperCase();const ok=k.length==6&&[...k].every(c=>H.includes(c))&&H.indexOf(k[0])<nama.length;$('err').textContent=ok?'':'Kodenya belum pas. Cek lagi 6 karakter dari dia.';if(ok)mulai(k)};
+$('next').onclick=()=>{i=(i+1)%deck.length;gambar()};
+$('prev').onclick=()=>{i=(i+deck.length-1)%deck.length;gambar()};
+$('keluar').onclick=()=>{$('main').hidden=true;$('awal').hidden=false};
+</script></body></html>
